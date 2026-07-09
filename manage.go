@@ -12,6 +12,8 @@ type TokenGenerateRequest struct {
 	ClientID            string
 	ClientSecret        string
 	UserID              string
+	UserPassword        string
+	UserPath            string
 	RedirectURI         string
 	Scope               string
 	Role                string
@@ -62,6 +64,9 @@ type Manager interface {
 
 	// use the refresh token to delete all the tokens information
 	RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) (err error)
+
+	// use the Authorize code to get the datas
+	GetByCode(ctx context.Context, code string) (TokenInfo, error)
 
 	// UpsertJWTClient upsert a jwtoken to the client
 	UpsertClientJWToken(ctx context.Context, id, JWToken string) error

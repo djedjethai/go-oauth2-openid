@@ -15,6 +15,8 @@ func NewToken() *Token {
 type Token struct {
 	ClientID            string        `bson:"ClientID"`
 	UserID              string        `bson:"UserID"`
+	UserPassword        string        `bson:"UserPassword"`
+	UserPath            string        `bson:"UserPath"`
 	RedirectURI         string        `bson:"RedirectURI"`
 	Scope               string        `bson:"Scope"`
 	Code                string        `bson:"Code"`
@@ -54,6 +56,26 @@ func (t *Token) GetUserID() string {
 // SetUserID the user id
 func (t *Token) SetUserID(userID string) {
 	t.UserID = userID
+}
+
+// GetUserPassword the user password
+func (t *Token) GetUserPassword() string {
+	return t.UserPassword
+}
+
+// SetUserPassword the user password
+func (t *Token) SetUserPassword(userPassword string) {
+	t.UserPassword = userPassword
+}
+
+// GetUserPath the user path
+func (t *Token) GetUserPath() string {
+	return t.UserPath
+}
+
+// SetUserPath the user path
+func (t *Token) SetUserPath(userPath string) {
+	t.UserPath = userPath
 }
 
 // GetRedirectURI redirect URI

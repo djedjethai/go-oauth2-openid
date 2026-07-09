@@ -9,11 +9,13 @@ import (
 type (
 	// GenerateBasic provide the basis of the generated token data
 	GenerateBasic struct {
-		Client    ClientInfo
-		UserID    string
-		CreateAt  time.Time
-		TokenInfo TokenInfo
-		Request   *http.Request
+		Client       ClientInfo
+		UserID       string
+		UserPassword string
+		UserPath     string
+		CreateAt     time.Time
+		TokenInfo    TokenInfo
+		Request      *http.Request
 	}
 
 	// AuthorizeGenerate generate the authorization code interface

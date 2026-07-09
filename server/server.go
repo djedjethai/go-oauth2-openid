@@ -31,8 +31,8 @@ func NewServer(cfg *Config, manager oauth2.Manager) *Server {
 	// default handler
 	srv.ClientInfoHandler = ClientBasicHandler
 
-	srv.UserAuthorizationHandler = func(w http.ResponseWriter, r *http.Request) (string, error) {
-		return "", errors.ErrAccessDenied
+	srv.UserAuthorizationHandler = func(w http.ResponseWriter, r *http.Request) (string, string, string, error) {
+		return "", "", "", errors.ErrAccessDenied
 	}
 
 	srv.PasswordAuthorizationHandler = func(ctx context.Context, clientID, username, password string) (string, error) {
@@ -318,6 +318,8 @@ func (s *Server) GetAuthorizeToken(ctx context.Context, req *AuthorizeRequest) (
 	tgr := &oauth2.TokenGenerateRequest{
 		ClientID:       req.ClientID,
 		UserID:         req.UserID,
+		UserPassword:   req.UserPassword,
+		UserPath:       req.UserPath,
 		RedirectURI:    req.RedirectURI,
 		Scope:          req.Scope,
 		Role:           req.Role,
@@ -364,7 +366,7 @@ func (s *Server) HandleAuthorizeRequest(w http.ResponseWriter, r *http.Request) 
 		return s.handleError(w, req, err)
 	}
 
-	userID, err := s.UserAuthorizationHandler(w, r)
+	userID, userPassword, userPath, err := s.UserAuthorizationHandler(w, r)
 	if err != nil {
 		return s.handleCustomizedError(w, req, err)
 	} else if userID == "" {
@@ -372,6 +374,8 @@ func (s *Server) HandleAuthorizeRequest(w http.ResponseWriter, r *http.Request) 
 	}
 
 	req.UserID = userID
+	req.UserPassword = userPassword
+	req.UserPath = userPath
 
 	// specify the scope of authorization
 	if fn := s.AuthorizeScopeHandler; fn != nil {
@@ -625,6 +629,8 @@ func (s *Server) GetJWTokenData(ti oauth2.TokenInfo, jwtToken, jwtRefreshToken s
 
 	data["role"] = ti.GetRole()
 
+	fmt.Println("go-oauth2-openid------------------------GetJWTokenData------------------------------------------: ", data)
+
 	// if fn := s.ExtensionFieldsHandler; fn != nil {
 	// 	ext := fn(ti)
 	// 	for k, v := range ext {
@@ -756,12 +762,14 @@ func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) erro
 		return s.tokenError(w, r, nil, err)
 	}
 
-	// NOTE NOTE useless ?? does not work ....?? and actually should not delete ??
-	// delete the code from db
-	err = s.Manager.DeleteAuthorizationCode(ctx, tgr.Code)
-	if err != nil {
-		return s.tokenError(w, r, nil, err)
-	}
+	fmt.Println("go-auth2-openid------ server.go--------------------------HandleTokenRequest----------ti: ", ti)
+
+	// // NOTE NOTE useless ?? does not work ....?? and actually should not delete ??
+	// // delete the code from db
+	// err = s.Manager.DeleteAuthorizationCode(ctx, tgr.Code)
+	// if err != nil {
+	// 	return s.tokenError(w, r, nil, err)
+	// }
 
 	//fmt.Println("server.go - HandleTokenRequest - ti: ", ti)
 	scopesArray := strings.Split(ti.GetScope(), ",")
@@ -770,6 +778,7 @@ func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) erro
 			// case openid is requested
 			if strings.TrimSpace(sc) == "openid" {
 				data, err := s.HandleOpenidRequest(ctx, w, r, ti)
+				// TODO TODO-------------- the err is 403 return a 500.....
 				if err != nil {
 					return s.tokenError(w, r, ti, err)
 				}

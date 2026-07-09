@@ -44,6 +44,8 @@ type AuthorizeRequest struct {
 	RedirectURI         string
 	State               string
 	UserID              string
+	UserPassword        string
+	UserPath            string
 	CodeChallenge       string
 	CodeChallengeMethod oauth2.CodeChallengeMethod
 	AccessTokenExp      time.Duration

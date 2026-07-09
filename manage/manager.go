@@ -209,6 +209,8 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 	ti := models.NewToken()
 	ti.SetClientID(tgr.ClientID)
 	ti.SetUserID(tgr.UserID)
+	ti.SetUserPassword(tgr.UserPassword)
+	ti.SetUserPath(tgr.UserPath)
 	ti.SetRedirectURI(tgr.RedirectURI)
 	ti.SetScope(tgr.Scope)
 	ti.SetRole(tgr.Role)
@@ -216,11 +218,13 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 	createAt := time.Now()
 
 	td := &oauth2.GenerateBasic{
-		Client:    cli,
-		UserID:    tgr.UserID,
-		CreateAt:  createAt,
-		TokenInfo: ti,
-		Request:   tgr.Request,
+		Client:       cli,
+		UserID:       tgr.UserID,
+		UserPassword: tgr.UserPassword,
+		UserPath:     tgr.UserPath,
+		CreateAt:     createAt,
+		TokenInfo:    ti,
+		Request:      tgr.Request,
 	}
 	switch rt {
 	case oauth2.Code:
@@ -543,6 +547,22 @@ func (m *Manager) RemoveAllTokensByRefreshToken(ctx context.Context, refresh str
 		return errors.ErrInvalidAccessToken
 	}
 	return m.tokenStore.RemoveAllTokensByRefresh(ctx, refresh)
+}
+
+// get authorization code data
+func (m *Manager) GetByCode(ctx context.Context, code string) (oauth2.TokenInfo, error) {
+	if code == "" {
+		return nil, errors.ErrInvalidAuthorizeCode
+	}
+
+	ti, err := m.tokenStore.GetByCode(ctx, code)
+	if err != nil {
+		return nil, err
+	} else if ti == nil || ti.GetCode() != code || ti.GetCodeCreateAt().Add(ti.GetCodeExpiresIn()).Before(time.Now()) {
+		err = errors.ErrInvalidAuthorizeCode
+		return nil, errors.ErrInvalidAuthorizeCode
+	}
+	return ti, nil
 }
 
 // LoadAccessToken according to the access token for corresponding token information

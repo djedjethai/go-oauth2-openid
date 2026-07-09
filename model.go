@@ -29,6 +29,12 @@ type (
 		SetClientID(string)
 		GetUserID() string
 		SetUserID(string)
+		//---
+		GetUserPassword() string
+		SetUserPassword(string)
+		GetUserPath() string
+		SetUserPath(string)
+		//-------
 		GetRedirectURI() string
 		SetRedirectURI(string)
 		GetScope() string
