@@ -56,8 +56,13 @@ type Manager interface {
 
 	DeleteAuthorizationCode(ctx context.Context, code string) error
 
+	RefreshOpenidJWToken(ctx context.Context, isRefresh bool, role string, data map[string]interface{}, jwtAG JWTAccessGenerate) (string, string, error)
+
 	// RefreshTokens refresh access and refresh JWT tokens
 	RefreshTokens(ctx context.Context, refresh string) (TokenInfo, error)
+
+	// use the authorisationCode token to delete all the tokens information
+	RemoveAllTokensByCodeToken(ctx context.Context, code string) error
 
 	// use the access token to delete all the tokens information
 	RemoveAllTokensByAccessToken(ctx context.Context, access string) (err error)

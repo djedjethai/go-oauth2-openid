@@ -6,6 +6,11 @@ import (
 	"time"
 )
 
+type IConfig interface {
+	GetAccessTokenExp() time.Duration
+	GetRefreshTokenExp() time.Duration
+}
+
 type (
 	// GenerateBasic provide the basis of the generated token data
 	GenerateBasic struct {
@@ -30,6 +35,7 @@ type (
 
 	JWTAccessGenerate interface {
 		CreateJWTAccessGenerate(kid string, key []byte, meth ...string) JWTAccessGenerate
+		RefreshOpenidJWToken(ctx context.Context, isGenRefresh bool, role string, openidInfo OpenidInfo, tokenConfig IConfig, APIserverConfig IConfig) (string, string, error)
 		GenerateOpenidJWToken(ctx context.Context, tokenInfo TokenInfo, isGenRefresh bool, openidInfo OpenidInfo) (string, string, error)
 		ValidOpenidJWToken(ctx context.Context, tokenSecret string) error
 		GetdataOpenidJWToken(ctx context.Context, tokenSecret string) (map[string]interface{}, error)

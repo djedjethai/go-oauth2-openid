@@ -629,8 +629,6 @@ func (s *Server) GetJWTokenData(ti oauth2.TokenInfo, jwtToken, jwtRefreshToken s
 
 	data["role"] = ti.GetRole()
 
-	fmt.Println("go-oauth2-openid------------------------GetJWTokenData------------------------------------------: ", data)
-
 	// if fn := s.ExtensionFieldsHandler; fn != nil {
 	// 	ext := fn(ti)
 	// 	for k, v := range ext {
@@ -710,7 +708,8 @@ func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, 
 
 	accessJWToken := r.Header.Get("jwt_access_token")
 	refreshJWToken := r.Header.Get("jwt_refresh_token")
-	refreshToken := r.Header.Get("refresh_token")
+
+	role := r.FormValue("role")
 
 	// if accessJWToken is invalid return but if expired continue
 	err = jwtAG.ValidOpenidJWToken(ctx, accessJWToken)
@@ -724,18 +723,8 @@ func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, 
 		return err
 	} else {
 
-		// get tokenInfo data matching the rt
-		ti, err := s.Manager.RefreshTokens(ctx, refreshToken)
-		if err != nil {
-			return err
-		}
-
-		// set the ti created time to now()
-		ti.SetAccessCreateAt(time.Now())
-
-		delete(data, "sub")
-
-		atJWT, rtJWT, err := jwtAG.GenerateOpenidJWToken(ctx, ti, true, data)
+		// atJWT, rtJWT, err := jwtAG.RefreshOpenidJWToken(ctx, true, role, data)
+		atJWT, rtJWT, err := s.Manager.RefreshOpenidJWToken(ctx, true, role, data, jwtAG)
 		if err != nil {
 			return errors.ErrServerError
 		}
@@ -743,9 +732,60 @@ func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, 
 		data["jwt_access_token"] = atJWT
 		data["jwt_refresh_token"] = rtJWT
 
+		var ti oauth2.TokenInfo
+
 		return s.token(w, r, data, nil, ti, http.StatusOK)
 	}
 }
+
+// TODO original func, todelete !!!!!!!!!
+// // RefreshOpenidToken valid and refresh(if not expire) the jwtokens
+// func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, r *http.Request, data map[string]interface{}) error {
+// 	_, keyID, secretKey, encoding, err := s.UserOpenidHandler(w, r)
+// 	if err != nil {
+// 		return err
+// 	}
+//
+// 	jwtAG := s.Manager.CreateJWTAccessGenerate(keyID, []byte(secretKey), encoding)
+//
+// 	accessJWToken := r.Header.Get("jwt_access_token")
+// 	refreshJWToken := r.Header.Get("jwt_refresh_token")
+// 	refreshToken := r.Header.Get("refresh_token")
+//
+// 	// if accessJWToken is invalid return but if expired continue
+// 	err = jwtAG.ValidOpenidJWToken(ctx, accessJWToken)
+// 	if err != nil && err.Error() == "invalid jwt token" {
+// 		return err
+// 	}
+//
+// 	// if refreshJWToken is invalid return, if expired return
+// 	err = jwtAG.ValidOpenidJWToken(ctx, refreshJWToken)
+// 	if err != nil {
+// 		return err
+// 	} else {
+//
+// 		// get tokenInfo data matching the rt
+// 		ti, err := s.Manager.RefreshTokens(ctx, refreshToken)
+// 		if err != nil {
+// 			return err
+// 		}
+//
+// 		// set the ti created time to now()
+// 		ti.SetAccessCreateAt(time.Now())
+//
+// 		delete(data, "sub")
+//
+// 		atJWT, rtJWT, err := jwtAG.GenerateOpenidJWToken(ctx, ti, true, data)
+// 		if err != nil {
+// 			return errors.ErrServerError
+// 		}
+//
+// 		data["jwt_access_token"] = atJWT
+// 		data["jwt_refresh_token"] = rtJWT
+//
+// 		return s.token(w, r, data, nil, ti, http.StatusOK)
+// 	}
+// }
 
 // HandleTokenRequest token request handling
 func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) error {
@@ -762,15 +802,6 @@ func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) erro
 		return s.tokenError(w, r, nil, err)
 	}
 
-	fmt.Println("go-auth2-openid------ server.go--------------------------HandleTokenRequest----------ti: ", ti)
-
-	// // NOTE NOTE useless ?? does not work ....?? and actually should not delete ??
-	// // delete the code from db
-	// err = s.Manager.DeleteAuthorizationCode(ctx, tgr.Code)
-	// if err != nil {
-	// 	return s.tokenError(w, r, nil, err)
-	// }
-
 	//fmt.Println("server.go - HandleTokenRequest - ti: ", ti)
 	scopesArray := strings.Split(ti.GetScope(), ",")
 	if len(scopesArray) > 0 {
@@ -778,7 +809,6 @@ func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) erro
 			// case openid is requested
 			if strings.TrimSpace(sc) == "openid" {
 				data, err := s.HandleOpenidRequest(ctx, w, r, ti)
-				// TODO TODO-------------- the err is 403 return a 500.....
 				if err != nil {
 					return s.tokenError(w, r, ti, err)
 				}

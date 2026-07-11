@@ -6,6 +6,7 @@ import (
 	"time"
 
 	oauth2 "github.com/djedjethai/go-oauth2-openid"
+	"github.com/djedjethai/go-oauth2-openid/errors"
 	"github.com/djedjethai/go-oauth2-openid/models"
 	"github.com/google/uuid"
 	"github.com/tidwall/buntdb"
@@ -120,6 +121,23 @@ func (ts *TokenStore) RemoveByAccess(ctx context.Context, access string) error {
 // RemoveByRefresh use the refresh token to delete the token information
 func (ts *TokenStore) RemoveByRefresh(ctx context.Context, refresh string) error {
 	return ts.remove(refresh)
+}
+
+func (ts *TokenStore) RemoveAllTokensByCode(ctx context.Context, code string) error {
+	if code == "" {
+		return errors.ErrInvalidRequest
+	}
+
+	ti, err := ts.getData(code)
+	if err != nil {
+		return err
+	}
+
+	err = ts.remove(ti.GetAccess())
+	err = ts.remove(ti.GetRefresh())
+	err = ts.remove(code)
+
+	return err
 }
 
 func (ts *TokenStore) RemoveAllTokensByAccess(ctx context.Context, access string) error {

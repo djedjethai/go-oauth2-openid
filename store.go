@@ -32,6 +32,10 @@ type (
 		RemoveByRefresh(ctx context.Context, refresh string) error
 
 		// NOTE
+		// use the authorisationCode token to delete all the tokens
+		RemoveAllTokensByCode(ctx context.Context, code string) error
+
+		// NOTE
 		// use the access token to delete all the tokens
 		RemoveAllTokensByAccess(ctx context.Context, access string) error
 

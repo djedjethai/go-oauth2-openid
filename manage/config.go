@@ -14,6 +14,14 @@ type Config struct {
 	IsGenerateRefresh bool
 }
 
+func (c *Config) GetAccessTokenExp() time.Duration {
+	return c.AccessTokenExp
+}
+
+func (c *Config) GetRefreshTokenExp() time.Duration {
+	return c.RefreshTokenExp
+}
+
 // RefreshingConfig refreshing token config
 type RefreshingConfig struct {
 	// access token expiration time, 0 means it doesn't expire

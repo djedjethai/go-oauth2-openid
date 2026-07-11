@@ -2,6 +2,7 @@ package manage
 
 import (
 	"context"
+	// "fmt"
 	"time"
 
 	oauth2 "github.com/djedjethai/go-oauth2-openid"
@@ -79,6 +80,10 @@ func (m *Manager) grantConfig(gt oauth2.GrantType, role ...string) *Config {
 	}
 	return &Config{}
 }
+
+// func(m *Manager) GetCodeExpirationConfigs() (oauth2.IConfig, oauth2.IConfig){
+// 	return
+// }
 
 // CreateJWTAccessGenerate return a JWTAccessGenerate instance
 func (m *Manager) CreateJWTAccessGenerate(kid string, key []byte, meth ...string) oauth2.JWTAccessGenerate {
@@ -517,6 +522,11 @@ func (m *Manager) RefreshAccessToken(ctx context.Context, tgr *oauth2.TokenGener
 	return ti, nil
 }
 
+func (m *Manager) RefreshOpenidJWToken(ctx context.Context, isRefresh bool, role string, data map[string]interface{}, jwtAG oauth2.JWTAccessGenerate) (string, string, error) {
+
+	return jwtAG.RefreshOpenidJWToken(ctx, true, role, data, DefaultAuthorizeCodeTokenCfg, DefaultAuthorizeCodeAPIServerCfg)
+}
+
 // RemoveAccessToken use the access token to delete the token information
 func (m *Manager) RemoveAccessToken(ctx context.Context, access string) error {
 	if access == "" {
@@ -531,6 +541,14 @@ func (m *Manager) RemoveRefreshToken(ctx context.Context, refresh string) error 
 		return errors.ErrInvalidAccessToken
 	}
 	return m.tokenStore.RemoveByRefresh(ctx, refresh)
+}
+
+// RemoveAllTokensByCodeToken use the authorisationCode token to delete all tokens
+func (m *Manager) RemoveAllTokensByCodeToken(ctx context.Context, code string) error {
+	if code == "" {
+		return errors.ErrInvalidRequest
+	}
+	return m.tokenStore.RemoveAllTokensByCode(ctx, code)
 }
 
 // RemoveAllTokensByAccessToken use the access token to delete all tokens
