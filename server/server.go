@@ -438,14 +438,6 @@ func (s *Server) ValidationTokenRequest(r *http.Request) (oauth2.GrantType, *oau
 
 	switch gt {
 	case oauth2.AuthorizationCode:
-		// NOTE NOTE set optional query params
-		ru := r.FormValue("token_expiration")
-		if len(ru) > 0 {
-			rui, err := strconv.Atoi(ru)
-			if err == nil {
-				tgr.AccessTokenExp = time.Duration(rui) * time.Minute
-			}
-		}
 
 		role := r.FormValue("role")
 		if len(role) > 0 {

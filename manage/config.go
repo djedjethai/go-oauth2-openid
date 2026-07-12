@@ -53,10 +53,10 @@ var (
 
 // ManagerConfig manage the configs for the manager
 type ManagerConfig struct {
-	AuthorizeCodeTokenCfgAccess      int
-	AuthorizeCodeTokenCfgRefresh     int
-	AuthorizeCodeAPIServerCfgAccess  int
-	AuthorizeCodeAPIServerCfgRefresh int
+	AuthorizeCodeTokenCfgAccess      time.Duration
+	AuthorizeCodeTokenCfgRefresh     time.Duration
+	AuthorizeCodeAPIServerCfgAccess  time.Duration
+	AuthorizeCodeAPIServerCfgRefresh time.Duration
 }
 
 func (mc ManagerConfig) SetConfigs() {
@@ -77,35 +77,36 @@ func (mc ManagerConfig) SetConfigs() {
 }
 
 const (
-	authorizeCodeTokenCfgAccessDefault      int = 2
-	authorizeCodeTokenCfgRefreshDefault     int = 24 * 15
-	authorizeCodeAPIServerCfgAccessDefault  int = 24 * 15
-	authorizeCodeAPIServerCfgRefreshDefault int = 24 * 180
+	authorizeCodeTokenCfgAccessDefault      = 2 * time.Hour
+	authorizeCodeTokenCfgRefreshDefault     = 24 * 15 * time.Hour
+	authorizeCodeAPIServerCfgAccessDefault  = 24 * 15 * time.Hour
+	authorizeCodeAPIServerCfgRefreshDefault = 24 * 180 * time.Hour
 )
 
 // NewCodeDuration set the tokens duration configs
-func NewCodeDuration(at, rt, aa, ar int) {
+func NewCodeDuration(at, rt, aa, ar time.Duration) {
 	tc := NewTokenConfig(at, rt)
 	DefaultAuthorizeCodeTokenCfg = &Config{
-		AccessTokenExp:    time.Hour * time.Duration(tc.authorizeCodeTokenCfgAccess),
-		RefreshTokenExp:   time.Hour * time.Duration(tc.authorizeCodeTokenCfgRefresh),
-		IsGenerateRefresh: true}
+		AccessTokenExp:    tc.authorizeCodeTokenCfgAccess,
+		RefreshTokenExp:   tc.authorizeCodeTokenCfgRefresh,
+		IsGenerateRefresh: true,
+	}
 
 	ac := NewAPIServerConfig(aa, ar)
 	DefaultAuthorizeCodeAPIServerCfg = &Config{
-		AccessTokenExp:    time.Hour * time.Duration(ac.authorizeCodeAPIServerCfgAccess),
-		RefreshTokenExp:   time.Hour * time.Duration(ac.authorizeCodeAPIServerCfgRefresh),
-		IsGenerateRefresh: true}
-
+		AccessTokenExp:    ac.authorizeCodeAPIServerCfgAccess,
+		RefreshTokenExp:   ac.authorizeCodeAPIServerCfgRefresh,
+		IsGenerateRefresh: true,
+	}
 }
 
 // tokenConfig are duration for the token, means user accounts
 type tokenConfig struct {
-	authorizeCodeTokenCfgAccess  int
-	authorizeCodeTokenCfgRefresh int
+	authorizeCodeTokenCfgAccess  time.Duration
+	authorizeCodeTokenCfgRefresh time.Duration
 }
 
-func NewTokenConfig(da, dr int) *tokenConfig {
+func NewTokenConfig(da, dr time.Duration) *tokenConfig {
 	tc := &tokenConfig{}
 
 	tc.setAuthorizeCodeTokenCfgAccess(da)
@@ -114,7 +115,7 @@ func NewTokenConfig(da, dr int) *tokenConfig {
 	return tc
 }
 
-func (t *tokenConfig) setAuthorizeCodeTokenCfgAccess(d int) {
+func (t *tokenConfig) setAuthorizeCodeTokenCfgAccess(d time.Duration) {
 	if d > 0 {
 		t.authorizeCodeTokenCfgAccess = d
 	} else {
@@ -122,7 +123,7 @@ func (t *tokenConfig) setAuthorizeCodeTokenCfgAccess(d int) {
 	}
 }
 
-func (t *tokenConfig) setAuthorizeCodeTokenCfgRefresh(d int) {
+func (t *tokenConfig) setAuthorizeCodeTokenCfgRefresh(d time.Duration) {
 	if d > 0 {
 		t.authorizeCodeTokenCfgRefresh = d
 	} else {
@@ -132,11 +133,11 @@ func (t *tokenConfig) setAuthorizeCodeTokenCfgRefresh(d int) {
 
 // apiServerConfig are duration for the APIServer, means the api's servers account
 type apiServerConfig struct {
-	authorizeCodeAPIServerCfgAccess  int
-	authorizeCodeAPIServerCfgRefresh int
+	authorizeCodeAPIServerCfgAccess  time.Duration
+	authorizeCodeAPIServerCfgRefresh time.Duration
 }
 
-func NewAPIServerConfig(da, dr int) *apiServerConfig {
+func NewAPIServerConfig(da, dr time.Duration) *apiServerConfig {
 	tc := &apiServerConfig{}
 
 	tc.setAuthorizeCodeAPIServerCfgAccess(da)
@@ -145,7 +146,7 @@ func NewAPIServerConfig(da, dr int) *apiServerConfig {
 	return tc
 }
 
-func (t *apiServerConfig) setAuthorizeCodeAPIServerCfgAccess(d int) {
+func (t *apiServerConfig) setAuthorizeCodeAPIServerCfgAccess(d time.Duration) {
 	if d > 0 {
 		t.authorizeCodeAPIServerCfgAccess = d
 	} else {
@@ -153,7 +154,7 @@ func (t *apiServerConfig) setAuthorizeCodeAPIServerCfgAccess(d int) {
 	}
 }
 
-func (t *apiServerConfig) setAuthorizeCodeAPIServerCfgRefresh(d int) {
+func (t *apiServerConfig) setAuthorizeCodeAPIServerCfgRefresh(d time.Duration) {
 	if d > 0 {
 		t.authorizeCodeAPIServerCfgRefresh = d
 	} else {

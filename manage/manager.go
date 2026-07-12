@@ -567,6 +567,13 @@ func (m *Manager) RemoveAllTokensByRefreshToken(ctx context.Context, refresh str
 	return m.tokenStore.RemoveAllTokensByRefresh(ctx, refresh)
 }
 
+func (m *Manager) RemoveByService(ctx context.Context, svcName string) error {
+	if svcName == "" {
+		return errors.ErrInvalidAccessToken
+	}
+	return m.tokenStore.RemoveByService(ctx, svcName)
+}
+
 // get authorization code data
 func (m *Manager) GetByCode(ctx context.Context, code string) (oauth2.TokenInfo, error) {
 	if code == "" {

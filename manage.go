@@ -70,6 +70,9 @@ type Manager interface {
 	// use the refresh token to delete all the tokens information
 	RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) (err error)
 
+	// use the serviceName to delete all entries associated to it
+	RemoveByService(ctx context.Context, svcName string) error
+
 	// use the Authorize code to get the datas
 	GetByCode(ctx context.Context, code string) (TokenInfo, error)
 
