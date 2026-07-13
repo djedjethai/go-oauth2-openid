@@ -149,8 +149,6 @@ func (a *JWTAccessGenerate) RefreshOpenidJWToken(ctx context.Context, isGenRefre
 		newExp = time.Now().Add(APIserverConfig.GetAccessTokenExp()).Unix()
 	}
 
-	// fmt.Println("go-oauth2-openid---generates---RefreshOpenidJWToken: ", time.Until(time.Unix(newExp, 0)))
-
 	claims := &JWTAccessClaims{
 		StandardClaims: jwt.StandardClaims{
 			Audience:  ui["aud"].(string),
@@ -193,17 +191,16 @@ func (a *JWTAccessGenerate) RefreshOpenidJWToken(ctx context.Context, isGenRefre
 	if err != nil {
 		return "", "", err
 	}
+
 	refresh := ""
 
 	// generate a refresh JWT
 	if isGenRefresh {
-
 		// set refreshToken expiration for user
 		claims.StandardClaims.ExpiresAt = time.Now().Add(tokenConfig.GetRefreshTokenExp()).Unix()
-
 		// set refreshToken expiration for APIserver
 		if role == "APIserver" {
-			claims.StandardClaims.ExpiresAt = time.Now().Add(APIserverConfig.GetAccessTokenExp()).Unix()
+			claims.StandardClaims.ExpiresAt = time.Now().Add(APIserverConfig.GetRefreshTokenExp()).Unix()
 		}
 
 		token = jwt.NewWithClaims(a.signedMethod, claims)
@@ -289,19 +286,25 @@ func (a *JWTAccessGenerate) GetdataOpenidJWToken(ctx context.Context, tokenStrin
 			return nil, err
 		}
 
-		if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-			// Access openidInfo claims
-			data["sub"] = claims["sub"]
-			if openidInfo, ok := claims["openidInfo"].(map[string]interface{}); ok {
-				for k, v := range openidInfo {
-					data[k] = v
-				}
-			}
-		} else {
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
 			return data, errors.ErrInvalidJWToken
 		}
 
-		return data, nil
+		// // original code
+		// if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
+		// 	// Access openidInfo claims
+		// 	data["sub"] = claims["sub"]
+		// 	if openidInfo, ok := claims["openidInfo"].(map[string]interface{}); ok {
+		// 		for k, v := range openidInfo {
+		// 			data[k] = v
+		// 		}
+		// 	}
+		// } else {
+		// 	return data, errors.ErrInvalidJWToken
+		// }
+
+		return claims, nil
 	}
 
 	return data, errors.ErrInvalidJWToken

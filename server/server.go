@@ -714,8 +714,6 @@ func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, 
 	if err != nil {
 		return err
 	} else {
-
-		// atJWT, rtJWT, err := jwtAG.RefreshOpenidJWToken(ctx, true, role, data)
 		atJWT, rtJWT, err := s.Manager.RefreshOpenidJWToken(ctx, true, role, data, jwtAG)
 		if err != nil {
 			return errors.ErrServerError
