@@ -457,28 +457,28 @@ func (s *Server) ValidationTokenRequest(r *http.Request) (oauth2.GrantType, *oau
 			return "", nil, errors.ErrInvalidRequest
 		}
 
-	case oauth2.PasswordCredentials:
-		tgr.Scope = r.FormValue("scope")
-		username, password := r.FormValue("username"), r.FormValue("password")
-		if username == "" || password == "" {
-			return "", nil, errors.ErrInvalidRequest
-		}
+		// case oauth2.PasswordCredentials:
+		// 	tgr.Scope = r.FormValue("scope")
+		// 	username, password := r.FormValue("username"), r.FormValue("password")
+		// 	if username == "" || password == "" {
+		// 		return "", nil, errors.ErrInvalidRequest
+		// 	}
 
-		userID, err := s.PasswordAuthorizationHandler(r.Context(), clientID, username, password)
-		if err != nil {
-			return "", nil, err
-		} else if userID == "" {
-			return "", nil, errors.ErrInvalidGrant
-		}
-		tgr.UserID = userID
-	case oauth2.ClientCredentials:
-		tgr.Scope = r.FormValue("scope")
-	case oauth2.Refreshing:
-		tgr.Refresh = r.FormValue("refresh_token")
-		tgr.Scope = r.FormValue("scope")
-		if tgr.Refresh == "" {
-			return "", nil, errors.ErrInvalidRequest
-		}
+		// 	userID, err := s.PasswordAuthorizationHandler(r.Context(), clientID, username, password)
+		// 	if err != nil {
+		// 		return "", nil, err
+		// 	} else if userID == "" {
+		// 		return "", nil, errors.ErrInvalidGrant
+		// 	}
+		// 	tgr.UserID = userID
+		// case oauth2.ClientCredentials:
+		// 	tgr.Scope = r.FormValue("scope")
+		// case oauth2.Refreshing:
+		// 	tgr.Refresh = r.FormValue("refresh_token")
+		// 	tgr.Scope = r.FormValue("scope")
+		// 	if tgr.Refresh == "" {
+		// 		return "", nil, errors.ErrInvalidRequest
+		// 	}
 	}
 
 	return gt, tgr, nil
@@ -512,7 +512,6 @@ func (s *Server) GetAccessToken(ctx context.Context, gt oauth2.GrantType, tgr *o
 
 	switch gt {
 	case oauth2.AuthorizationCode:
-		fmt.Println("go-oauth2-openid----server------GetAccessToken----oauth2.AuthorizationCode")
 		ti, err := s.Manager.GenerateAccessToken(ctx, gt, tgr)
 		if err != nil {
 
@@ -527,16 +526,16 @@ func (s *Server) GetAccessToken(ctx context.Context, gt oauth2.GrantType, tgr *o
 		}
 
 		return ti, nil
-	case oauth2.PasswordCredentials, oauth2.ClientCredentials:
-		if fn := s.ClientScopeHandler; fn != nil {
-			allowed, err := fn(tgr)
-			if err != nil {
-				return nil, err
-			} else if !allowed {
-				return nil, errors.ErrInvalidScope
-			}
-		}
-		return s.Manager.GenerateAccessToken(ctx, gt, tgr)
+		// case oauth2.PasswordCredentials, oauth2.ClientCredentials:
+		// 	if fn := s.ClientScopeHandler; fn != nil {
+		// 		allowed, err := fn(tgr)
+		// 		if err != nil {
+		// 			return nil, err
+		// 		} else if !allowed {
+		// 			return nil, errors.ErrInvalidScope
+		// 		}
+		// 	}
+		// 	return s.Manager.GenerateAccessToken(ctx, gt, tgr)
 		// case oauth2.Refreshing:
 		// 	// check scope
 		// 	if scopeFn := s.RefreshingScopeHandler; tgr.Scope != "" && scopeFn != nil {
