@@ -100,6 +100,7 @@ func (ts *TokenStore) Create(ctx context.Context, info oauth2.TokenInfo) error {
 func (ts *TokenStore) remove(key string) error {
 	err := ts.db.Update(func(tx *buntdb.Tx) error {
 		_, err := tx.Delete(key)
+
 		return err
 	})
 	if err == buntdb.ErrNotFound {
@@ -176,32 +177,82 @@ func (ts *TokenStore) RemoveAllTokensByRefresh(ctx context.Context, refresh stri
 	return err
 }
 
-// RemoveByService remove the entry, based on the service name
-func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) (err error) {
-	var kk string
+// TODO here it's sucks-----------------------------------
+// RemoveByService removes all tokens associated with a service.
+func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) error {
+	var basicID string
 
-	err = ts.db.View(func(tx *buntdb.Tx) error {
+	err := ts.db.View(func(tx *buntdb.Tx) error {
 		return tx.Ascend("", func(key, val string) bool {
 
 			var bd BasicData
 			if err := json.Unmarshal([]byte(val), &bd); err != nil {
-				// return true // skip bad records
+				return true // skip entries that are not BasicData
 			}
 
 			if bd.Service == svcName {
-				kk = key
+				basicID = key
+				return false // found it
 			}
 
 			return true
 		})
 	})
-
-	if kk != "" {
-		_ = ts.RemoveByCode(ctx, kk)
+	if err != nil {
+		return err
 	}
 
-	return
+	if basicID == "" {
+		return nil
+	}
+
+	ti, err := ts.getData(basicID)
+	if err != nil {
+		return err
+	}
+	if ti == nil {
+		return nil
+	}
+
+	if err := ts.remove(ti.GetAccess()); err != nil {
+		return err
+	}
+	if err := ts.remove(ti.GetRefresh()); err != nil {
+		return err
+	}
+	if err := ts.remove(basicID); err != nil {
+		return err
+	}
+
+	return nil
 }
+
+// // RemoveByService remove the entry, based on the service name
+// func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) (err error) {
+// 	var kk string
+//
+// 	err = ts.db.View(func(tx *buntdb.Tx) error {
+// 		return tx.Ascend("", func(key, val string) bool {
+//
+// 			var bd BasicData
+// 			if err := json.Unmarshal([]byte(val), &bd); err != nil {
+// 				// return true // skip bad records
+// 			}
+//
+// 			if bd.Service == svcName {
+// 				kk = key
+// 			}
+//
+// 			return true
+// 		})
+// 	})
+//
+// 	if kk != "" {
+// 		_ = ts.RemoveByCode(ctx, kk)
+// 	}
+//
+// 	return
+// }
 
 func (ts *TokenStore) getData(key string) (oauth2.TokenInfo, error) {
 	var ti oauth2.TokenInfo

@@ -38,19 +38,19 @@ type Manager interface {
 	GenerateAccessToken(ctx context.Context, gt GrantType, tgr *TokenGenerateRequest) (accessToken TokenInfo, err error)
 
 	// refreshing an access token
-	RefreshAccessToken(ctx context.Context, tgr *TokenGenerateRequest) (accessToken TokenInfo, err error)
+	// RefreshAccessToken(ctx context.Context, tgr *TokenGenerateRequest) (accessToken TokenInfo, err error)
 
 	// use the access token to delete the token information
-	RemoveAccessToken(ctx context.Context, access string) (err error)
+	// RemoveAccessToken(ctx context.Context, access string) (err error)
 
 	// use the refresh token to delete the token information
-	RemoveRefreshToken(ctx context.Context, refresh string) (err error)
+	// RemoveRefreshToken(ctx context.Context, refresh string) (err error)
 
 	// according to the access token for corresponding token information
-	LoadAccessToken(ctx context.Context, access string) (ti TokenInfo, err error)
+	// LoadAccessToken(ctx context.Context, access string) (ti TokenInfo, err error)
 
 	// according to the refresh token for corresponding token information
-	LoadRefreshToken(ctx context.Context, refresh string) (ti TokenInfo, err error)
+	// LoadRefreshToken(ctx context.Context, refresh string) (ti TokenInfo, err error)
 
 	CreateJWTAccessGenerate(keyID string, secretKey []byte, signInMethod ...string) JWTAccessGenerate
 
@@ -59,19 +59,19 @@ type Manager interface {
 	RefreshOpenidJWToken(ctx context.Context, isRefresh bool, role string, data map[string]interface{}, jwtAG JWTAccessGenerate) (string, string, error)
 
 	// RefreshTokens refresh access and refresh JWT tokens
-	RefreshTokens(ctx context.Context, refresh string) (TokenInfo, error)
+	// RefreshTokens(ctx context.Context, refresh string) (TokenInfo, error)
 
 	// use the authorisationCode token to delete all the tokens information
-	RemoveAllTokensByCodeToken(ctx context.Context, code string) error
+	// RemoveAllTokensByCodeToken(ctx context.Context, code string) error
 
 	// use the access token to delete all the tokens information
-	RemoveAllTokensByAccessToken(ctx context.Context, access string) (err error)
+	// RemoveAllTokensByAccessToken(ctx context.Context, access string) (err error)
 
 	// use the refresh token to delete all the tokens information
-	RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) (err error)
+	// RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) (err error)
 
 	// use the serviceName to delete all entries associated to it
-	RemoveByService(ctx context.Context, svcName string) error
+	// RemoveByService(ctx context.Context, svcName string) error
 
 	// use the Authorize code to get the datas
 	GetByCode(ctx context.Context, code string) (TokenInfo, error)

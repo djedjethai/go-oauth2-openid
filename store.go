@@ -26,22 +26,22 @@ type (
 		RemoveByCode(ctx context.Context, code string) error
 
 		// use the access token to delete the token information
-		RemoveByAccess(ctx context.Context, access string) error
+		// RemoveByAccess(ctx context.Context, access string) error
 
 		// use the refresh token to delete the token information
-		RemoveByRefresh(ctx context.Context, refresh string) error
+		// RemoveByRefresh(ctx context.Context, refresh string) error
 
 		// NOTE
 		// use the authorisationCode token to delete all the tokens
-		RemoveAllTokensByCode(ctx context.Context, code string) error
+		// RemoveAllTokensByCode(ctx context.Context, code string) error
 
 		// NOTE
 		// use the access token to delete all the tokens
-		RemoveAllTokensByAccess(ctx context.Context, access string) error
+		// RemoveAllTokensByAccess(ctx context.Context, access string) error
 
 		// NOTE
 		// use the refresh token to delete all the tokens
-		RemoveAllTokensByRefresh(ctx context.Context, refresh string) error
+		// RemoveAllTokensByRefresh(ctx context.Context, refresh string) error
 
 		// NOTE
 		// use the serviceName to delete all entries associated to it
@@ -51,9 +51,9 @@ type (
 		GetByCode(ctx context.Context, code string) (TokenInfo, error)
 
 		// use the access token for token information data
-		GetByAccess(ctx context.Context, access string) (TokenInfo, error)
+		// GetByAccess(ctx context.Context, access string) (TokenInfo, error)
 
 		// use the refresh token for token information data
-		GetByRefresh(ctx context.Context, refresh string) (TokenInfo, error)
+		// GetByRefresh(ctx context.Context, refresh string) (TokenInfo, error)
 	}
 )

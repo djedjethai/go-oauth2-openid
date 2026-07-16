@@ -95,18 +95,18 @@ func (m *Manager) MapJWTAccessGenerate(gen oauth2.JWTAccessGenerate) {
 	m.jwtAccessGenerate = gen
 }
 
-// RefreshTokens return TokenInfo linked with the refreshToken
-func (m *Manager) RefreshTokens(ctx context.Context, refresh string) (oauth2.TokenInfo, error) {
-	//get basicID ti from refersh db
-	ti, err := m.tokenStore.GetByRefresh(ctx, refresh)
-	if err != nil {
-		return nil, err
-	}
-
-	// return the new ti(with refreshed info)
-	return ti, nil
-
-}
+// // RefreshTokens return TokenInfo linked with the refreshToken
+// func (m *Manager) RefreshTokens(ctx context.Context, refresh string) (oauth2.TokenInfo, error) {
+// 	//get basicID ti from refersh db
+// 	ti, err := m.tokenStore.GetByRefresh(ctx, refresh)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+//
+// 	// return the new ti(with refreshed info)
+// 	return ti, nil
+//
+// }
 
 // SetAuthorizeCodeExp set the authorization code expiration time
 func (m *Manager) SetAuthorizeCodeExp(exp time.Duration) {
@@ -233,6 +233,7 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 	}
 	switch rt {
 	case oauth2.Code:
+
 		codeExp := m.codeExp
 		if codeExp == 0 {
 			codeExp = DefaultCodeExp
@@ -252,6 +253,7 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 		if err != nil {
 			return nil, err
 		}
+
 		ti.SetCode(tv)
 
 	case oauth2.Token:
@@ -273,6 +275,7 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 		if err != nil {
 			return nil, err
 		}
+
 		ti.SetAccess(tv)
 
 		if rv != "" {
@@ -305,26 +308,9 @@ func (m *Manager) getAuthorizationCode(ctx context.Context, code string) (oauth2
 	return ti, nil
 }
 
-// NOTE maybe useless..... ???
 // delete authorization code data
 func (m *Manager) DeleteAuthorizationCode(ctx context.Context, code string) error {
 	return m.tokenStore.RemoveByCode(ctx, code)
-}
-
-// do not delete the code as if req fail, the user can not authenticate anymore
-func (m *Manager) getAndDelAuthorizationCode(ctx context.Context, tgr *oauth2.TokenGenerateRequest) (oauth2.TokenInfo, error) {
-	code := tgr.Code
-
-	ti, err := m.getAuthorizationCode(ctx, code)
-	if err != nil {
-		return nil, err
-	} else if ti.GetClientID() != tgr.ClientID {
-		return nil, errors.ErrInvalidAuthorizeCode
-	} else if codeURI := ti.GetRedirectURI(); codeURI != "" && codeURI != tgr.RedirectURI {
-		return nil, errors.ErrInvalidAuthorizeCode
-	}
-
-	return ti, nil
 }
 
 func (m *Manager) validateCodeChallenge(ti oauth2.TokenInfo, ver string) error {
@@ -351,6 +337,7 @@ func (m *Manager) validateCodeChallenge(ti oauth2.TokenInfo, ver string) error {
 
 // GenerateAccessToken generate the access token
 func (m *Manager) GenerateAccessToken(ctx context.Context, gt oauth2.GrantType, tgr *oauth2.TokenGenerateRequest) (oauth2.TokenInfo, error) {
+
 	cli, err := m.GetClient(ctx, tgr.ClientID)
 	if err != nil {
 		return nil, err
@@ -375,7 +362,9 @@ func (m *Manager) GenerateAccessToken(ctx context.Context, gt oauth2.GrantType, 
 	}
 
 	if gt == oauth2.AuthorizationCode {
-		ti, err := m.getAndDelAuthorizationCode(ctx, tgr)
+
+		// if no token found in db return an err
+		ti, err := m.getAuthorizationCode(ctx, tgr.Code)
 		if err != nil {
 			return nil, err
 		}
@@ -433,146 +422,142 @@ func (m *Manager) GenerateAccessToken(ctx context.Context, gt oauth2.GrantType, 
 		ti.SetRefresh(rv)
 	}
 
-	err = m.tokenStore.Create(ctx, ti)
-	if err != nil {
-		return nil, err
-	}
-
 	return ti, nil
 }
 
-// RefreshAccessToken refreshing an access token
-func (m *Manager) RefreshAccessToken(ctx context.Context, tgr *oauth2.TokenGenerateRequest) (oauth2.TokenInfo, error) {
-	ti, err := m.LoadRefreshToken(ctx, tgr.Refresh)
-	if err != nil {
-		return nil, err
-	}
-
-	cli, err := m.GetClient(ctx, ti.GetClientID())
-	if err != nil {
-		return nil, err
-	}
-
-	oldAccess, oldRefresh := ti.GetAccess(), ti.GetRefresh()
-
-	td := &oauth2.GenerateBasic{
-		Client:    cli,
-		UserID:    ti.GetUserID(),
-		CreateAt:  time.Now(),
-		TokenInfo: ti,
-		Request:   tgr.Request,
-	}
-
-	rcfg := DefaultRefreshTokenCfg
-	if v := m.rcfg; v != nil {
-		rcfg = v
-	}
-
-	ti.SetAccessCreateAt(td.CreateAt)
-	if v := rcfg.AccessTokenExp; v > 0 {
-		ti.SetAccessExpiresIn(v)
-	}
-
-	if v := rcfg.RefreshTokenExp; v > 0 {
-		ti.SetRefreshExpiresIn(v)
-	}
-
-	if rcfg.IsResetRefreshTime {
-		ti.SetRefreshCreateAt(td.CreateAt)
-	}
-
-	if scope := tgr.Scope; scope != "" {
-		ti.SetScope(scope)
-	}
-
-	tv, rv, err := m.accessGenerate.Token(ctx, td, rcfg.IsGenerateRefresh)
-	if err != nil {
-		return nil, err
-	}
-
-	ti.SetAccess(tv)
-	if rv != "" {
-		ti.SetRefresh(rv)
-	}
-
-	if err := m.tokenStore.Create(ctx, ti); err != nil {
-		return nil, err
-	}
-
-	if rcfg.IsRemoveAccess {
-		// remove the old access token
-		if err := m.tokenStore.RemoveByAccess(ctx, oldAccess); err != nil {
-			return nil, err
-		}
-	}
-
-	if rcfg.IsRemoveRefreshing && rv != "" {
-		// remove the old refresh token
-		if err := m.tokenStore.RemoveByRefresh(ctx, oldRefresh); err != nil {
-			return nil, err
-		}
-	}
-
-	if rv == "" {
-		ti.SetRefresh("")
-		ti.SetRefreshCreateAt(time.Now())
-		ti.SetRefreshExpiresIn(0)
-	}
-
-	return ti, nil
-}
+// // RefreshAccessToken refreshing an access token
+// func (m *Manager) RefreshAccessToken(ctx context.Context, tgr *oauth2.TokenGenerateRequest) (oauth2.TokenInfo, error) {
+// 	ti, err := m.LoadRefreshToken(ctx, tgr.Refresh)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+//
+// 	cli, err := m.GetClient(ctx, ti.GetClientID())
+// 	if err != nil {
+// 		return nil, err
+// 	}
+//
+// 	oldAccess, oldRefresh := ti.GetAccess(), ti.GetRefresh()
+//
+// 	td := &oauth2.GenerateBasic{
+// 		Client:    cli,
+// 		UserID:    ti.GetUserID(),
+// 		CreateAt:  time.Now(),
+// 		TokenInfo: ti,
+// 		Request:   tgr.Request,
+// 	}
+//
+// 	rcfg := DefaultRefreshTokenCfg
+// 	if v := m.rcfg; v != nil {
+// 		rcfg = v
+// 	}
+//
+// 	ti.SetAccessCreateAt(td.CreateAt)
+// 	if v := rcfg.AccessTokenExp; v > 0 {
+// 		ti.SetAccessExpiresIn(v)
+// 	}
+//
+// 	if v := rcfg.RefreshTokenExp; v > 0 {
+// 		ti.SetRefreshExpiresIn(v)
+// 	}
+//
+// 	if rcfg.IsResetRefreshTime {
+// 		ti.SetRefreshCreateAt(td.CreateAt)
+// 	}
+//
+// 	if scope := tgr.Scope; scope != "" {
+// 		ti.SetScope(scope)
+// 	}
+//
+// 	tv, rv, err := m.accessGenerate.Token(ctx, td, rcfg.IsGenerateRefresh)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+//
+// 	ti.SetAccess(tv)
+// 	if rv != "" {
+// 		ti.SetRefresh(rv)
+// 	}
+//
+// 	if err := m.tokenStore.Create(ctx, ti); err != nil {
+// 		return nil, err
+// 	}
+//
+// 	if rcfg.IsRemoveAccess {
+// 		// remove the old access token
+// 		if err := m.tokenStore.RemoveByAccess(ctx, oldAccess); err != nil {
+// 			return nil, err
+// 		}
+// 	}
+//
+// 	if rcfg.IsRemoveRefreshing && rv != "" {
+// 		// remove the old refresh token
+// 		if err := m.tokenStore.RemoveByRefresh(ctx, oldRefresh); err != nil {
+// 			return nil, err
+// 		}
+// 	}
+//
+// 	if rv == "" {
+// 		ti.SetRefresh("")
+// 		ti.SetRefreshCreateAt(time.Now())
+// 		ti.SetRefreshExpiresIn(0)
+// 	}
+//
+// 	return ti, nil
+// }
 
 func (m *Manager) RefreshOpenidJWToken(ctx context.Context, isRefresh bool, role string, data map[string]interface{}, jwtAG oauth2.JWTAccessGenerate) (string, string, error) {
 
 	return jwtAG.RefreshOpenidJWToken(ctx, true, role, data, DefaultAuthorizeCodeTokenCfg, DefaultAuthorizeCodeAPIServerCfg)
 }
 
-// RemoveAccessToken use the access token to delete the token information
-func (m *Manager) RemoveAccessToken(ctx context.Context, access string) error {
-	if access == "" {
-		return errors.ErrInvalidAccessToken
-	}
-	return m.tokenStore.RemoveByAccess(ctx, access)
-}
-
-// RemoveRefreshToken use the refresh token to delete the token information
-func (m *Manager) RemoveRefreshToken(ctx context.Context, refresh string) error {
-	if refresh == "" {
-		return errors.ErrInvalidAccessToken
-	}
-	return m.tokenStore.RemoveByRefresh(ctx, refresh)
-}
-
-// RemoveAllTokensByCodeToken use the authorisationCode token to delete all tokens
-func (m *Manager) RemoveAllTokensByCodeToken(ctx context.Context, code string) error {
-	if code == "" {
-		return errors.ErrInvalidRequest
-	}
-	return m.tokenStore.RemoveAllTokensByCode(ctx, code)
-}
-
-// RemoveAllTokensByAccessToken use the access token to delete all tokens
-func (m *Manager) RemoveAllTokensByAccessToken(ctx context.Context, access string) error {
-	if access == "" {
-		return errors.ErrInvalidAccessToken
-	}
-	return m.tokenStore.RemoveAllTokensByAccess(ctx, access)
-}
-
-// RemoveAllTokensByRefreshToken use the refresh token to delete all tokens
-func (m *Manager) RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) error {
-	if refresh == "" {
-		return errors.ErrInvalidAccessToken
-	}
-	return m.tokenStore.RemoveAllTokensByRefresh(ctx, refresh)
-}
-
-func (m *Manager) RemoveByService(ctx context.Context, svcName string) error {
-	if svcName == "" {
-		return errors.ErrInvalidAccessToken
-	}
-	return m.tokenStore.RemoveByService(ctx, svcName)
-}
+// // RemoveAccessToken use the access token to delete the token information
+// func (m *Manager) RemoveAccessToken(ctx context.Context, access string) error {
+// 	if access == "" {
+// 		return errors.ErrInvalidAccessToken
+// 	}
+// 	return m.tokenStore.RemoveByAccess(ctx, access)
+// }
+//
+// // RemoveRefreshToken use the refresh token to delete the token information
+// func (m *Manager) RemoveRefreshToken(ctx context.Context, refresh string) error {
+// 	if refresh == "" {
+// 		return errors.ErrInvalidAccessToken
+// 	}
+// 	return m.tokenStore.RemoveByRefresh(ctx, refresh)
+// }
+//
+// // RemoveAllTokensByCodeToken use the authorisationCode token to delete all tokens
+// func (m *Manager) RemoveAllTokensByCodeToken(ctx context.Context, code string) error {
+// 	if code == "" {
+// 		return errors.ErrInvalidRequest
+// 	}
+// 	return m.tokenStore.RemoveAllTokensByCode(ctx, code)
+// }
+//
+// // RemoveAllTokensByAccessToken use the access token to delete all tokens
+// func (m *Manager) RemoveAllTokensByAccessToken(ctx context.Context, access string) error {
+// 	if access == "" {
+// 		return errors.ErrInvalidAccessToken
+// 	}
+// 	return m.tokenStore.RemoveAllTokensByAccess(ctx, access)
+// }
+//
+//
+// // RemoveAllTokensByRefreshToken use the refresh token to delete all tokens
+// func (m *Manager) RemoveAllTokensByRefreshToken(ctx context.Context, refresh string) error {
+// 	if refresh == "" {
+// 		return errors.ErrInvalidAccessToken
+// 	}
+// 	return m.tokenStore.RemoveAllTokensByRefresh(ctx, refresh)
+// }
+//
+// func (m *Manager) RemoveByService(ctx context.Context, svcName string) error {
+// 	if svcName == "" {
+// 		return errors.ErrInvalidAccessToken
+// 	}
+// 	return m.tokenStore.RemoveByService(ctx, svcName)
+// }
 
 // get authorization code data
 func (m *Manager) GetByCode(ctx context.Context, code string) (oauth2.TokenInfo, error) {
@@ -590,42 +575,42 @@ func (m *Manager) GetByCode(ctx context.Context, code string) (oauth2.TokenInfo,
 	return ti, nil
 }
 
-// LoadAccessToken according to the access token for corresponding token information
-func (m *Manager) LoadAccessToken(ctx context.Context, access string) (oauth2.TokenInfo, error) {
-	if access == "" {
-		return nil, errors.ErrInvalidAccessToken
-	}
+// // LoadAccessToken according to the access token for corresponding token information
+// func (m *Manager) LoadAccessToken(ctx context.Context, access string) (oauth2.TokenInfo, error) {
+// 	if access == "" {
+// 		return nil, errors.ErrInvalidAccessToken
+// 	}
+//
+// 	ct := time.Now()
+// 	ti, err := m.tokenStore.GetByAccess(ctx, access)
+// 	if err != nil {
+// 		return nil, err
+// 	} else if ti == nil || ti.GetAccess() != access {
+// 		return nil, errors.ErrInvalidAccessToken
+// 	} else if ti.GetRefresh() != "" && ti.GetRefreshExpiresIn() != 0 &&
+// 		ti.GetRefreshCreateAt().Add(ti.GetRefreshExpiresIn()).Before(ct) {
+// 		return nil, errors.ErrExpiredRefreshToken
+// 	} else if ti.GetAccessExpiresIn() != 0 &&
+// 		ti.GetAccessCreateAt().Add(ti.GetAccessExpiresIn()).Before(ct) {
+// 		return nil, errors.ErrExpiredAccessToken
+// 	}
+// 	return ti, nil
+// }
 
-	ct := time.Now()
-	ti, err := m.tokenStore.GetByAccess(ctx, access)
-	if err != nil {
-		return nil, err
-	} else if ti == nil || ti.GetAccess() != access {
-		return nil, errors.ErrInvalidAccessToken
-	} else if ti.GetRefresh() != "" && ti.GetRefreshExpiresIn() != 0 &&
-		ti.GetRefreshCreateAt().Add(ti.GetRefreshExpiresIn()).Before(ct) {
-		return nil, errors.ErrExpiredRefreshToken
-	} else if ti.GetAccessExpiresIn() != 0 &&
-		ti.GetAccessCreateAt().Add(ti.GetAccessExpiresIn()).Before(ct) {
-		return nil, errors.ErrExpiredAccessToken
-	}
-	return ti, nil
-}
-
-// LoadRefreshToken according to the refresh token for corresponding token information
-func (m *Manager) LoadRefreshToken(ctx context.Context, refresh string) (oauth2.TokenInfo, error) {
-	if refresh == "" {
-		return nil, errors.ErrInvalidRefreshToken
-	}
-
-	ti, err := m.tokenStore.GetByRefresh(ctx, refresh)
-	if err != nil {
-		return nil, err
-	} else if ti == nil || ti.GetRefresh() != refresh {
-		return nil, errors.ErrInvalidRefreshToken
-	} else if ti.GetRefreshExpiresIn() != 0 && // refresh token set to not expire
-		ti.GetRefreshCreateAt().Add(ti.GetRefreshExpiresIn()).Before(time.Now()) {
-		return nil, errors.ErrExpiredRefreshToken
-	}
-	return ti, nil
-}
+// // LoadRefreshToken according to the refresh token for corresponding token information
+// func (m *Manager) LoadRefreshToken(ctx context.Context, refresh string) (oauth2.TokenInfo, error) {
+// 	if refresh == "" {
+// 		return nil, errors.ErrInvalidRefreshToken
+// 	}
+//
+// 	ti, err := m.tokenStore.GetByRefresh(ctx, refresh)
+// 	if err != nil {
+// 		return nil, err
+// 	} else if ti == nil || ti.GetRefresh() != refresh {
+// 		return nil, errors.ErrInvalidRefreshToken
+// 	} else if ti.GetRefreshExpiresIn() != 0 && // refresh token set to not expire
+// 		ti.GetRefreshCreateAt().Add(ti.GetRefreshExpiresIn()).Before(time.Now()) {
+// 		return nil, errors.ErrExpiredRefreshToken
+// 	}
+// 	return ti, nil
+// }

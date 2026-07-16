@@ -341,6 +341,7 @@ func (s *Server) GetAuthorizeToken(ctx context.Context, req *AuthorizeRequest) (
 	tgr.CodeChallenge = req.CodeChallenge
 	tgr.CodeChallengeMethod = req.CodeChallengeMethod
 
+	// will save the token in db
 	ti, err := s.Manager.GenerateAuthToken(ctx, req.ResponseType, tgr)
 
 	return ti, err
@@ -396,6 +397,7 @@ func (s *Server) HandleAuthorizeRequest(w http.ResponseWriter, r *http.Request) 
 		req.AccessTokenExp = exp
 	}
 
+	// GetAuthorizeToken will save the tokens in db
 	ti, err := s.GetAuthorizeToken(ctx, req)
 	if err != nil {
 		return s.handleError(w, req, err)
@@ -510,6 +512,7 @@ func (s *Server) GetAccessToken(ctx context.Context, gt oauth2.GrantType, tgr *o
 
 	switch gt {
 	case oauth2.AuthorizationCode:
+		fmt.Println("go-oauth2-openid----server------GetAccessToken----oauth2.AuthorizationCode")
 		ti, err := s.Manager.GenerateAccessToken(ctx, gt, tgr)
 		if err != nil {
 
@@ -534,50 +537,50 @@ func (s *Server) GetAccessToken(ctx context.Context, gt oauth2.GrantType, tgr *o
 			}
 		}
 		return s.Manager.GenerateAccessToken(ctx, gt, tgr)
-	case oauth2.Refreshing:
-		// check scope
-		if scopeFn := s.RefreshingScopeHandler; tgr.Scope != "" && scopeFn != nil {
-			rti, err := s.Manager.LoadRefreshToken(ctx, tgr.Refresh)
-			if err != nil {
-				if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
-					return nil, errors.ErrInvalidGrant
-				}
-				return nil, err
-			}
+		// case oauth2.Refreshing:
+		// 	// check scope
+		// 	if scopeFn := s.RefreshingScopeHandler; tgr.Scope != "" && scopeFn != nil {
+		// 		rti, err := s.Manager.LoadRefreshToken(ctx, tgr.Refresh)
+		// 		if err != nil {
+		// 			if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
+		// 				return nil, errors.ErrInvalidGrant
+		// 			}
+		// 			return nil, err
+		// 		}
 
-			allowed, err := scopeFn(tgr, rti.GetScope())
-			if err != nil {
-				return nil, err
-			} else if !allowed {
-				return nil, errors.ErrInvalidScope
-			}
-		}
+		// 		allowed, err := scopeFn(tgr, rti.GetScope())
+		// 		if err != nil {
+		// 			return nil, err
+		// 		} else if !allowed {
+		// 			return nil, errors.ErrInvalidScope
+		// 		}
+		// 	}
 
-		if validationFn := s.RefreshingValidationHandler; validationFn != nil {
-			rti, err := s.Manager.LoadRefreshToken(ctx, tgr.Refresh)
-			if err != nil {
-				if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
-					return nil, errors.ErrInvalidGrant
-				}
-				return nil, err
-			}
-			allowed, err := validationFn(rti)
-			if err != nil {
-				return nil, err
-			} else if !allowed {
-				return nil, errors.ErrInvalidScope
-			}
-		}
+		// 	if validationFn := s.RefreshingValidationHandler; validationFn != nil {
+		// 		rti, err := s.Manager.LoadRefreshToken(ctx, tgr.Refresh)
+		// 		if err != nil {
+		// 			if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
+		// 				return nil, errors.ErrInvalidGrant
+		// 			}
+		// 			return nil, err
+		// 		}
+		// 		allowed, err := validationFn(rti)
+		// 		if err != nil {
+		// 			return nil, err
+		// 		} else if !allowed {
+		// 			return nil, errors.ErrInvalidScope
+		// 		}
+		// 	}
 
-		ti, err := s.Manager.RefreshAccessToken(ctx, tgr)
-		if err != nil {
-			if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
-				return nil, errors.ErrInvalidGrant
-			}
-			return nil, err
-		}
+		// 	ti, err := s.Manager.RefreshAccessToken(ctx, tgr)
+		// 	if err != nil {
+		// 		if err == errors.ErrInvalidRefreshToken || err == errors.ErrExpiredRefreshToken {
+		// 			return nil, errors.ErrInvalidGrant
+		// 		}
+		// 		return nil, err
+		// 	}
 
-		return ti, nil
+		// 	return ti, nil
 	}
 
 	return nil, errors.ErrUnsupportedGrantType
@@ -728,55 +731,6 @@ func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, 
 	}
 }
 
-// TODO original func, todelete !!!!!!!!!
-// // RefreshOpenidToken valid and refresh(if not expire) the jwtokens
-// func (s *Server) RefreshOpenidToken(ctx context.Context, w http.ResponseWriter, r *http.Request, data map[string]interface{}) error {
-// 	_, keyID, secretKey, encoding, err := s.UserOpenidHandler(w, r)
-// 	if err != nil {
-// 		return err
-// 	}
-//
-// 	jwtAG := s.Manager.CreateJWTAccessGenerate(keyID, []byte(secretKey), encoding)
-//
-// 	accessJWToken := r.Header.Get("jwt_access_token")
-// 	refreshJWToken := r.Header.Get("jwt_refresh_token")
-// 	refreshToken := r.Header.Get("refresh_token")
-//
-// 	// if accessJWToken is invalid return but if expired continue
-// 	err = jwtAG.ValidOpenidJWToken(ctx, accessJWToken)
-// 	if err != nil && err.Error() == "invalid jwt token" {
-// 		return err
-// 	}
-//
-// 	// if refreshJWToken is invalid return, if expired return
-// 	err = jwtAG.ValidOpenidJWToken(ctx, refreshJWToken)
-// 	if err != nil {
-// 		return err
-// 	} else {
-//
-// 		// get tokenInfo data matching the rt
-// 		ti, err := s.Manager.RefreshTokens(ctx, refreshToken)
-// 		if err != nil {
-// 			return err
-// 		}
-//
-// 		// set the ti created time to now()
-// 		ti.SetAccessCreateAt(time.Now())
-//
-// 		delete(data, "sub")
-//
-// 		atJWT, rtJWT, err := jwtAG.GenerateOpenidJWToken(ctx, ti, true, data)
-// 		if err != nil {
-// 			return errors.ErrServerError
-// 		}
-//
-// 		data["jwt_access_token"] = atJWT
-// 		data["jwt_refresh_token"] = rtJWT
-//
-// 		return s.token(w, r, data, nil, ti, http.StatusOK)
-// 	}
-// }
-
 // HandleTokenRequest token request handling
 func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) error {
 
@@ -808,7 +762,6 @@ func (s *Server) HandleTokenRequest(w http.ResponseWriter, r *http.Request) erro
 		}
 	}
 
-	// NOTE in case of token, that should return the tokens
 	return s.token(w, r, s.GetTokenData(ti), nil, ti)
 }
 
@@ -877,15 +830,15 @@ func (s *Server) BearerAuth(r *http.Request) (string, bool) {
 	return token, token != ""
 }
 
-// ValidationBearerToken validation the bearer tokens
-// https://tools.ietf.org/html/rfc6750
-func (s *Server) ValidationBearerToken(r *http.Request) (oauth2.TokenInfo, error) {
-	ctx := r.Context()
-
-	accessToken, ok := s.BearerAuth(r)
-	if !ok {
-		return nil, errors.ErrInvalidAccessToken
-	}
-
-	return s.Manager.LoadAccessToken(ctx, accessToken)
-}
+// // ValidationBearerToken validation the bearer tokens
+// // https://tools.ietf.org/html/rfc6750
+// func (s *Server) ValidationBearerToken(r *http.Request) (oauth2.TokenInfo, error) {
+// 	ctx := r.Context()
+//
+// 	accessToken, ok := s.BearerAuth(r)
+// 	if !ok {
+// 		return nil, errors.ErrInvalidAccessToken
+// 	}
+//
+// 	return s.Manager.LoadAccessToken(ctx, accessToken)
+// }
