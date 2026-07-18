@@ -20,7 +20,7 @@ type (
 	ClientScopeHandler func(tgr *oauth2.TokenGenerateRequest) (allowed bool, err error)
 
 	// UserAuthorizationHandler get user id from request authorization
-	UserAuthorizationHandler func(w http.ResponseWriter, r *http.Request) (userID string, password string, path string, err error)
+	UserAuthorizationHandler func(w http.ResponseWriter, r *http.Request) (userID string, userEmail string, password string, path string, err error)
 
 	// PasswordAuthorizationHandler get user id from username and password
 	PasswordAuthorizationHandler func(ctx context.Context, clientID, username, password string) (userID string, err error)

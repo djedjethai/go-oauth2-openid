@@ -16,6 +16,7 @@ type (
 	GenerateBasic struct {
 		Client       ClientInfo
 		UserID       string
+		UserEmail    string
 		UserPassword string
 		UserPath     string
 		CreateAt     time.Time

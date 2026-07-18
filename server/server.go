@@ -31,8 +31,8 @@ func NewServer(cfg *Config, manager oauth2.Manager) *Server {
 	// default handler
 	srv.ClientInfoHandler = ClientBasicHandler
 
-	srv.UserAuthorizationHandler = func(w http.ResponseWriter, r *http.Request) (string, string, string, error) {
-		return "", "", "", errors.ErrAccessDenied
+	srv.UserAuthorizationHandler = func(w http.ResponseWriter, r *http.Request) (string, string, string, string, error) {
+		return "", "", "", "", errors.ErrAccessDenied
 	}
 
 	srv.PasswordAuthorizationHandler = func(ctx context.Context, clientID, username, password string) (string, error) {
@@ -318,6 +318,7 @@ func (s *Server) GetAuthorizeToken(ctx context.Context, req *AuthorizeRequest) (
 	tgr := &oauth2.TokenGenerateRequest{
 		ClientID:       req.ClientID,
 		UserID:         req.UserID,
+		UserEmail:      req.UserEmail,
 		UserPassword:   req.UserPassword,
 		UserPath:       req.UserPath,
 		RedirectURI:    req.RedirectURI,
@@ -367,11 +368,15 @@ func (s *Server) HandleAuthorizeRequest(w http.ResponseWriter, r *http.Request) 
 		return s.handleError(w, req, err)
 	}
 
-	userID, userPassword, userPath, err := s.UserAuthorizationHandler(w, r)
+	userID, userEmail, userPassword, userPath, err := s.UserAuthorizationHandler(w, r)
 	if err != nil {
 		return s.handleCustomizedError(w, req, err)
 	} else if userID == "" {
 		return nil
+	}
+
+	if userEmail != "" {
+		req.UserEmail = userEmail
 	}
 
 	req.UserID = userID

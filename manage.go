@@ -12,6 +12,7 @@ type TokenGenerateRequest struct {
 	ClientID            string
 	ClientSecret        string
 	UserID              string
+	UserEmail           string
 	UserPassword        string
 	UserPath            string
 	RedirectURI         string

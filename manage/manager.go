@@ -214,6 +214,7 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 	ti := models.NewToken()
 	ti.SetClientID(tgr.ClientID)
 	ti.SetUserID(tgr.UserID)
+	ti.SetUserEmail(tgr.UserEmail)
 	ti.SetUserPassword(tgr.UserPassword)
 	ti.SetUserPath(tgr.UserPath)
 	ti.SetRedirectURI(tgr.RedirectURI)
@@ -225,6 +226,7 @@ func (m *Manager) GenerateAuthToken(ctx context.Context, rt oauth2.ResponseType,
 	td := &oauth2.GenerateBasic{
 		Client:       cli,
 		UserID:       tgr.UserID,
+		UserEmail:    tgr.UserEmail,
 		UserPassword: tgr.UserPassword,
 		UserPath:     tgr.UserPath,
 		CreateAt:     createAt,

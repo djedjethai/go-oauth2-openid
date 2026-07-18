@@ -30,6 +30,8 @@ type (
 		GetUserID() string
 		SetUserID(string)
 		//---
+		GetUserEmail() string
+		SetUserEmail(string)
 		GetUserPassword() string
 		SetUserPassword(string)
 		GetUserPath() string

@@ -44,6 +44,7 @@ type AuthorizeRequest struct {
 	RedirectURI         string
 	State               string
 	UserID              string
+	UserEmail           string
 	UserPassword        string
 	UserPath            string
 	CodeChallenge       string
