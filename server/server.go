@@ -23,9 +23,9 @@ func NewDefaultServer(manager oauth2.Manager) *Server {
 // NewServer create authorization server
 func NewServer(cfg *Config, manager oauth2.Manager) *Server {
 	srv := &Server{
-		Config:    cfg,
-		Manager:   manager,
-		IsModeAPI: false,
+		Config:  cfg,
+		Manager: manager,
+		// IsModeAPI: false,
 	}
 
 	// default handler
@@ -68,7 +68,7 @@ type Server struct {
 	AccessTokenExpHandler        AccessTokenExpHandler
 	AuthorizeScopeHandler        AuthorizeScopeHandler
 	ResponseTokenHandler         ResponseTokenHandler
-	IsModeAPI                    bool
+	// IsModeAPI                    bool
 	UserOpenidHandler            UserOpenidHandler
 	CustomizeTokenPayloadHandler CustomizeTokenPayloadHandler
 }
@@ -127,24 +127,24 @@ func (s *Server) redirectError(w http.ResponseWriter, req *AuthorizeRequest, err
 }
 
 func (s *Server) redirect(w http.ResponseWriter, req *AuthorizeRequest, data map[string]interface{}) error {
-	if !s.IsModeAPI {
-		uri, err := s.GetRedirectURI(req, data)
-		if err != nil {
-			return err
-		}
+	// if !s.IsModeAPI {
+	// 	uri, err := s.GetRedirectURI(req, data)
+	// 	if err != nil {
+	// 		return err
+	// 	}
 
-		w.Header().Set("Location", uri)
-		w.WriteHeader(302)
-		return nil
+	// 	w.Header().Set("Location", uri)
+	// 	w.WriteHeader(302)
+	// 	return nil
 
-	} else {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Pragma", "no-cache")
+	// } else {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
 
-		w.WriteHeader(http.StatusOK)
-		return json.NewEncoder(w).Encode(data)
-	}
+	w.WriteHeader(http.StatusOK)
+	return json.NewEncoder(w).Encode(data)
+	// }
 }
 
 func (s *Server) tokenError(w http.ResponseWriter, r *http.Request, ti oauth2.TokenInfo, err error) error {
@@ -194,10 +194,10 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request, data map[string]i
 	return json.NewEncoder(w).Encode(pl)
 }
 
-// SetModeAPI allow the token to be return within the ResponseWriter instead of being redirected
-func (s *Server) SetModeAPI() {
-	s.IsModeAPI = true
-}
+// // SetModeAPI allow the token to be return within the ResponseWriter instead of being redirected
+// func (s *Server) SetModeAPI() {
+// 	s.IsModeAPI = true
+// }
 
 // GetRedirectURI get redirect uri
 func (s *Server) GetRedirectURI(req *AuthorizeRequest, data map[string]interface{}) (string, error) {
