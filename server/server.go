@@ -68,7 +68,6 @@ type Server struct {
 	AccessTokenExpHandler        AccessTokenExpHandler
 	AuthorizeScopeHandler        AuthorizeScopeHandler
 	ResponseTokenHandler         ResponseTokenHandler
-	// IsModeAPI                    bool
 	UserOpenidHandler            UserOpenidHandler
 	CustomizeTokenPayloadHandler CustomizeTokenPayloadHandler
 }
@@ -127,24 +126,12 @@ func (s *Server) redirectError(w http.ResponseWriter, req *AuthorizeRequest, err
 }
 
 func (s *Server) redirect(w http.ResponseWriter, req *AuthorizeRequest, data map[string]interface{}) error {
-	// if !s.IsModeAPI {
-	// 	uri, err := s.GetRedirectURI(req, data)
-	// 	if err != nil {
-	// 		return err
-	// 	}
-
-	// 	w.Header().Set("Location", uri)
-	// 	w.WriteHeader(302)
-	// 	return nil
-
-	// } else {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 
 	w.WriteHeader(http.StatusOK)
 	return json.NewEncoder(w).Encode(data)
-	// }
 }
 
 func (s *Server) tokenError(w http.ResponseWriter, r *http.Request, ti oauth2.TokenInfo, err error) error {
@@ -193,11 +180,6 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request, data map[string]i
 	w.WriteHeader(status)
 	return json.NewEncoder(w).Encode(pl)
 }
-
-// // SetModeAPI allow the token to be return within the ResponseWriter instead of being redirected
-// func (s *Server) SetModeAPI() {
-// 	s.IsModeAPI = true
-// }
 
 // GetRedirectURI get redirect uri
 func (s *Server) GetRedirectURI(req *AuthorizeRequest, data map[string]interface{}) (string, error) {
@@ -628,15 +610,6 @@ func (s *Server) GetJWTokenData(ti oauth2.TokenInfo, jwtToken, jwtRefreshToken s
 
 	data["role"] = ti.GetRole()
 
-	// if fn := s.ExtensionFieldsHandler; fn != nil {
-	// 	ext := fn(ti)
-	// 	for k, v := range ext {
-	// 		if _, ok := data[k]; ok {
-	// 			continue
-	// 		}
-	// 		data[k] = v
-	// 	}
-	// }
 	return data
 }
 
@@ -818,31 +791,3 @@ func (s *Server) GetErrorData(err error) (map[string]interface{}, int, http.Head
 
 	return data, statusCode, re.Header
 }
-
-// BearerAuth parse bearer token
-func (s *Server) BearerAuth(r *http.Request) (string, bool) {
-	auth := r.Header.Get("Authorization")
-	prefix := "Bearer "
-	token := ""
-
-	if auth != "" && strings.HasPrefix(auth, prefix) {
-		token = auth[len(prefix):]
-	} else {
-		token = r.FormValue("access_token")
-	}
-
-	return token, token != ""
-}
-
-// // ValidationBearerToken validation the bearer tokens
-// // https://tools.ietf.org/html/rfc6750
-// func (s *Server) ValidationBearerToken(r *http.Request) (oauth2.TokenInfo, error) {
-// 	ctx := r.Context()
-//
-// 	accessToken, ok := s.BearerAuth(r)
-// 	if !ok {
-// 		return nil, errors.ErrInvalidAccessToken
-// 	}
-//
-// 	return s.Manager.LoadAccessToken(ctx, accessToken)
-// }

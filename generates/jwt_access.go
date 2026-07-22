@@ -17,8 +17,6 @@ import (
 type JWTAccessClaims struct {
 	jwt.StandardClaims
 	UserInfo oauth2.OpenidInfo `json:"openidInfo"`
-	// AccessToken  string            `json:"accessToken"`
-	// RefreshToken string            `json:"refreshToken"`
 }
 
 // Valid claims verification
@@ -74,11 +72,8 @@ func (a *JWTAccessGenerate) GenerateOpenidJWToken(ctx context.Context, ti oauth2
 			Audience:  ti.GetClientID(),
 			Subject:   ti.GetUserID(),
 			ExpiresAt: ti.GetAccessCreateAt().Add(ti.GetAccessExpiresIn()).Unix(),
-			// ExpiresAt: time.Now().Unix(),
 		},
 		UserInfo: ui,
-		// AccessToken:  ti.GetAccess(),
-		// RefreshToken: ti.GetRefresh(),
 	}
 
 	token := jwt.NewWithClaims(a.signedMethod, claims)
@@ -217,7 +212,6 @@ func (a *JWTAccessGenerate) RefreshOpenidJWToken(ctx context.Context, isGenRefre
 	return access, refresh, nil
 }
 
-// TODO that works only for token of type HS, implement others
 func (a *JWTAccessGenerate) ValidOpenidJWToken(ctx context.Context, tokenString string) error {
 	if a.isHs() {
 
@@ -291,19 +285,6 @@ func (a *JWTAccessGenerate) GetdataOpenidJWToken(ctx context.Context, tokenStrin
 			return data, errors.ErrInvalidJWToken
 		}
 
-		// // original code
-		// if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-		// 	// Access openidInfo claims
-		// 	data["sub"] = claims["sub"]
-		// 	if openidInfo, ok := claims["openidInfo"].(map[string]interface{}); ok {
-		// 		for k, v := range openidInfo {
-		// 			data[k] = v
-		// 		}
-		// 	}
-		// } else {
-		// 	return data, errors.ErrInvalidJWToken
-		// }
-
 		return claims, nil
 	}
 
@@ -332,37 +313,6 @@ func (a *JWTAccessGenerate) GetdataAdminOpenidJWToken(ctx context.Context, token
 	}
 
 	return data, errors.ErrInvalidJWToken
-
-	// NOTE original Func---------------------------------------------------
-	// data := make(map[string]interface{})
-	// if a.isHs() {
-
-	// 	var secretKey = a.signedKey
-
-	// 	token, _ := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-	// 		return secretKey, nil
-	// 	})
-
-	// 	if claims, ok := token.Claims.(jwt.MapClaims); ok {
-	// 		// TODO here must return all datas (full claims)........................
-	// 		fmt.Println("go-oauth2-openid----------------------------------------------------jwt_access.go-------------------GetdataAdminOpenidJWToken----claims is: ", claims)
-
-	// 		// Access openidInfo claims
-	// 		data["sub"] = claims["sub"]
-	// 		if openidInfo, ok := claims["openidInfo"].(map[string]interface{}); ok {
-	// 			for k, v := range openidInfo {
-	// 				data[k] = v
-	// 			}
-	// 		}
-	// 	} else {
-	// 		return data, errors.ErrInvalidJWToken
-	// 	}
-
-	// 	return data, nil
-	// }
-
-	// return data, errors.ErrInvalidJWToken
-	// --------------------------------------------------------------------
 }
 
 func (a *JWTAccessGenerate) isEs() bool {
@@ -469,147 +419,3 @@ func getSignInMethod(sm string) jwt.SigningMethod {
 		return nil
 	}
 }
-
-// // GetOauthTokensFromOpenidJWToken ... ?
-// func (a *JWTAccessGenerate) GetOauthTokensFromOpenidJWToken(ctx context.Context, tokenString string) (oauth2.OpenidInfo, string, string, error) {
-//
-// 	var token *jwt.Token
-// 	if a.isHs() {
-// 		var secretKey = a.signedKey
-// 		var err error
-// 		token, err = jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-// 			return secretKey, nil
-// 		})
-// 		if err != nil {
-// 			return nil, "", "", err
-// 		}
-// 		fmt.Println(token)
-// 	} else {
-// 		return nil, "", "", errors.ErrAccessDenied
-// 	}
-//
-// 	claims := token.Claims.(jwt.MapClaims)
-//
-// 	return oauth2.OpenidInfo(claims["openidInfo"].(map[string]interface{})), claims["accessToken"].(string), claims["refreshToken"].(string), nil
-// }
-
-// // GetTokensOpenidJWToken return the accessToken and refresh Token
-// func (a *JWTAccessGenerate) GetTokensOpenidJWToken(ctx context.Context, tokenString string) (error, map[string]interface{}) {
-// 	data := make(map[string]interface{})
-// 	if a.isHs() {
-// 		var secretKey = a.signedKey
-//
-// 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-// 			claims := token.Claims.(jwt.MapClaims)
-// 			err := claims.Valid()
-// 			if err != nil {
-// 				return nil, errors.ErrExpiredJWToken
-// 			}
-//
-// 			return secretKey, nil
-// 		})
-// 		if err != nil {
-// 			return errors.ErrInvalidJWToken, data
-// 		}
-//
-// 		// Check if the token is valid
-// 		if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-// 			// Access openidInfo claims
-// 			data["accessToken"] = claims["accessToken"]
-// 			data["refreshToken"] = claims["refreshToken"]
-// 		} else {
-// 			return errors.ErrInvalidJWToken, data
-// 		}
-//
-// 		return nil, data
-// 	}
-//
-// 	return errors.ErrInvalidJWToken, data
-// }
-
-// // NOTE NewJWTAccessGenerate create to generate the jwt access token instance
-// func NewJWTAccessGenerateWithStringMethod(kid string, key []byte, method string) *JWTAccessGenerate {
-// 	sm := getSignInMethod(method)
-// 	if sm == nil {
-// 		return nil
-// 	}
-// 	log.Println("jwt_access.go NewJWTAccessGenerate kid: ", kid)
-// 	log.Println("jwt_access.go NewJWTAccessGenerate key: ", key)
-// 	return &JWTAccessGenerate{
-// 		SignedKeyID:  kid,
-// 		SignedKey:    key,
-// 		SignedMethod: sm,
-// 	}
-// }
-
-// func (a *JWTAccessGenerate) ClaimProvider(ctx context.Context, data oauth2.GenerateBasic) *JWTAccessClaims {
-// 	return &JWTAccessClaims{
-// 		StandardClaims: jwt.StandardClaims{
-// 			Audience:  data.Client.GetID(),
-// 			Subject:   data.UserID,
-// 			ExpiresAt: data.TokenInfo.GetAccessCreateAt().Add(data.TokenInfo.GetAccessExpiresIn()).Unix(),
-// 		},
-// 	}
-//
-// }
-//
-// func (a *JWTAccessGenerate) AddOpenidToClaim(claims *JWTAccessClaims, ti oauth2.TokenInfo, userInfo interface{}, isGenRefresh bool) (string, string, error) {
-// 	userInfoTyped, ok := userInfo.(UserInfo)
-// 	if !ok {
-// 		fmt.Println("userInfo is not of type UserInfo")
-// 		return "", "", errors.ErrInvalidRequest
-// 	}
-//
-// 	// Set the fields in JWTAccessClaims from userInfoTyped
-// 	claims.Name = userInfoTyped.Name
-// 	claims.Email = userInfoTyped.Email
-// 	claims.Role = userInfoTyped.Role
-//
-// 	claims.AccessToken = ti.GetAccess()
-// 	claims.RefreshToken = ti.GetRefresh()
-//
-// 	token := jwt.NewWithClaims(a.SignedMethod, claims)
-// 	if a.SignedKeyID != "" {
-// 		token.Header["kid"] = a.SignedKeyID
-// 	}
-// 	var key interface{}
-// 	if a.isEs() {
-// 		v, err := jwt.ParseECPrivateKeyFromPEM(a.SignedKey)
-// 		if err != nil {
-// 			return "", "", err
-// 		}
-// 		key = v
-// 	} else if a.isRsOrPS() {
-// 		v, err := jwt.ParseRSAPrivateKeyFromPEM(a.SignedKey)
-// 		if err != nil {
-// 			return "", "", err
-// 		}
-// 		key = v
-// 	} else if a.isHs() {
-// 		key = a.SignedKey
-// 	} else if a.isEd() {
-// 		v, err := jwt.ParseEdPrivateKeyFromPEM(a.SignedKey)
-// 		if err != nil {
-// 			return "", "", err
-// 		}
-// 		key = v
-// 	} else {
-// 		return "", "", errors.New("unsupported sign method")
-// 	}
-//
-// 	access, err := token.SignedString(key)
-// 	if err != nil {
-// 		return "", "", err
-// 	}
-// 	refresh := ""
-//
-// 	if isGenRefresh {
-// 		t := uuid.NewSHA1(uuid.Must(uuid.NewRandom()), []byte(access)).String()
-// 		refresh = base64.URLEncoding.EncodeToString([]byte(t))
-// 		refresh = strings.ToUpper(strings.TrimRight(refresh, "="))
-// 	}
-//
-// 	return access, refresh, nil
-//
-// }
-//

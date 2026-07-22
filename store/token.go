@@ -6,7 +6,7 @@ import (
 	"time"
 
 	oauth2 "github.com/djedjethai/go-oauth2-openid"
-	"github.com/djedjethai/go-oauth2-openid/errors"
+	// "github.com/djedjethai/go-oauth2-openid/errors"
 	"github.com/djedjethai/go-oauth2-openid/models"
 	"github.com/google/uuid"
 	"github.com/tidwall/buntdb"
@@ -114,69 +114,6 @@ func (ts *TokenStore) RemoveByCode(ctx context.Context, code string) error {
 	return ts.remove(code)
 }
 
-// RemoveByAccess use the access token to delete the token information
-func (ts *TokenStore) RemoveByAccess(ctx context.Context, access string) error {
-	return ts.remove(access)
-}
-
-// RemoveByRefresh use the refresh token to delete the token information
-func (ts *TokenStore) RemoveByRefresh(ctx context.Context, refresh string) error {
-	return ts.remove(refresh)
-}
-
-func (ts *TokenStore) RemoveAllTokensByCode(ctx context.Context, code string) error {
-	if code == "" {
-		return errors.ErrInvalidRequest
-	}
-
-	ti, err := ts.getData(code)
-	if err != nil {
-		return err
-	}
-
-	err = ts.remove(ti.GetAccess())
-	err = ts.remove(ti.GetRefresh())
-	err = ts.remove(code)
-
-	return err
-}
-
-func (ts *TokenStore) RemoveAllTokensByAccess(ctx context.Context, access string) error {
-	basicID, err := ts.getBasicID(access)
-	if err != nil && basicID == "" {
-		return err
-	}
-
-	ti, err := ts.getData(basicID)
-	if err != nil {
-		return err
-	}
-
-	err = ts.remove(access)
-	err = ts.remove(ti.GetRefresh())
-	err = ts.remove(basicID)
-
-	return err
-}
-
-func (ts *TokenStore) RemoveAllTokensByRefresh(ctx context.Context, refresh string) error {
-	basicID, err := ts.getBasicID(refresh)
-	if err != nil && basicID == "" {
-		return err
-	}
-
-	ti, err := ts.getData(basicID)
-	if err != nil {
-		return err
-	}
-
-	err = ts.remove(refresh)
-	err = ts.remove(ti.GetAccess())
-	err = ts.remove(basicID)
-
-	return err
-}
-
 // TODO here it's sucks-----------------------------------
 // RemoveByService removes all tokens associated with a service.
 func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) error {
@@ -226,33 +163,6 @@ func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) error
 
 	return nil
 }
-
-// // RemoveByService remove the entry, based on the service name
-// func (ts *TokenStore) RemoveByService(ctx context.Context, svcName string) (err error) {
-// 	var kk string
-//
-// 	err = ts.db.View(func(tx *buntdb.Tx) error {
-// 		return tx.Ascend("", func(key, val string) bool {
-//
-// 			var bd BasicData
-// 			if err := json.Unmarshal([]byte(val), &bd); err != nil {
-// 				// return true // skip bad records
-// 			}
-//
-// 			if bd.Service == svcName {
-// 				kk = key
-// 			}
-//
-// 			return true
-// 		})
-// 	})
-//
-// 	if kk != "" {
-// 		_ = ts.RemoveByCode(ctx, kk)
-// 	}
-//
-// 	return
-// }
 
 func (ts *TokenStore) getData(key string) (oauth2.TokenInfo, error) {
 	var ti oauth2.TokenInfo
@@ -307,22 +217,4 @@ func (ts *TokenStore) getBasicID(key string) (string, error) {
 // GetByCode use the authorization code for token information data
 func (ts *TokenStore) GetByCode(ctx context.Context, code string) (oauth2.TokenInfo, error) {
 	return ts.getData(code)
-}
-
-// GetByAccess use the access token for token information data
-func (ts *TokenStore) GetByAccess(ctx context.Context, access string) (oauth2.TokenInfo, error) {
-	basicID, err := ts.getBasicID(access)
-	if err != nil {
-		return nil, err
-	}
-	return ts.getData(basicID)
-}
-
-// GetByRefresh use the refresh token for token information data
-func (ts *TokenStore) GetByRefresh(ctx context.Context, refresh string) (oauth2.TokenInfo, error) {
-	basicID, err := ts.getBasicID(refresh)
-	if err != nil {
-		return nil, err
-	}
-	return ts.getData(basicID)
 }
